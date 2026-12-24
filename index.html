@@ -560,6 +560,267 @@
             </div>
             <div class="space-y-3">
               <input id="auth-name" type="text" placeholder="Display Name" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus:border-[#8b5cf6] focus:outline-none">
+              <input id="auth-email" type="email" placeholder="Email Address (optional)" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus:border-[#8b5cf6] focus:outline-none">
+              <div>
+                <label for="settings-lang" class="block text-xs text-slate-500 mb-1">Default Response Language</label>
+                <select id="settings-lang" onchange="savePreferredLang(this.value)" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus:border-[#8b5cf6] focus:outline-none">
+                  <option value="Auto-Detect">Auto-Detect</option>
+                  <option value="English">English</option>
+                  <option value="Telugu">Telugu</option>
+                  <option value="Hindi">Hindi</option>
+                  <option value="Tamil">Tamil</option>
+                  <option value="Kannada">Kannada</option>
+                  <option value="Malayalam">Malayalam</option>
+                  <option value="Bengali">Bengali</option>
+                  <option value="Marathi">Marathi</option>
+                  <option value="Spanish">Spanish</option>
+                  <option value="French">French</option>
+                  <option value="German">German</option>
+                  <option value="Arabic">Arabic</option>
+                  <option value="Japanese">Japanese</option>
+                  <option value="Chinese">Chinese</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button onclick="saveLocalProfile()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] text-white text-sm font-semibold hover:opacity-95 transition-all">Save Profile</button>
+                <button onclick="exportChatHistory()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#2a2a3b] text-sm font-medium hover:bg-slate-100 dark:hover:bg-[#1a1a24] transition-colors">Export History (JSON)</button>
+                <button onclick="logoutLocalProfile()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#2a2a3b] text-sm font-medium hover:bg-slate-100 dark:hover:bg-[#1a1a24] transition-colors">Sign Out</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] shadow-sm space-y-3">
+            <h3 class="font-display font-bold text-lg">Privacy & Data Controls</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Your conversations, gallery, and preferences are stored locally in your browser. Clearing data removes everything stored on this device.</p>
+            <button onclick="openConfirmModal('Wipe All Local Data', 'This will delete all chats, generated images, and saved preferences in this browser.', wipeAllLocalData, true)" class="px-4 py-2 rounded-xl text-xs font-semibold text-red-500 border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 transition-colors">
+              Wipe All Local Data
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================
+    // MONIX AI — Core Application State & Helpers
+    // =========================================================
+    const apiKey = ""; // Left empty for runtime injection; falls back to demo mode on static hosts.
+
+    const safeReadJSON = (key, fallback) => {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+
+    const state = {
+      currentView: 'home',
+      theme: localStorage.getItem('monix_theme') || 'dark',
+      preferredLang: localStorage.getItem('monix_lang') || 'Auto-Detect',
+      conversations: safeReadJSON('monix_conversations', []),
+      currentChatId: null,
+      attachment: null,
+      isSending: false,
+      selectedImgStyle: 'Photorealistic',
+      gallery: safeReadJSON('monix_gallery', []),
+      uploadedDocText: '',
+      uploadedDocName: '',
+      profile: safeReadJSON('monix_profile', null)
+    };
+
+    // Toast Notifications
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-red-600 text-white border-red-500',
+        info: 'bg-slate-900 dark:bg-[#1a1a26] text-white border-purple-500/40'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium animate-fade-in ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    // Theme Management
+    function applyTheme(theme) {
+      state.theme = theme;
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      try { localStorage.setItem('monix_theme', theme); } catch {}
+    }
+    function toggleTheme() {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      showToast(`Switched to ${state.theme} mode.`, 'info');
+    }
+
+    // Navigation & Sidebar Drawer
+    function toggleSidebar(open) {
+      const sb = document.getElementById('workspace-sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (!sb || !bd) return;
+      sb.classList.toggle('-translate-x-full', !open);
+      bd.classList.toggle('hidden', !open);
+    }
+
+    function switchView(view) {
+      state.currentView = view;
+      const home = document.getElementById('view-home');
+      const ws = document.getElementById('view-workspace');
+      if (view === 'home') {
+        home.classList.remove('hidden');
+        ws.classList.add('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      home.classList.add('hidden');
+      ws.classList.remove('hidden');
+
+      const titles = {
+        chat: 'AI Chat',
+        images: 'Image Studio',
+        documents: 'Documents & PDFs',
+        settings: 'Settings & Account'
+      };
+      document.getElementById('workspace-title').textContent = titles[view] || 'Workspace';
+      document.getElementById('btn-clear-chat').classList.toggle('hidden', view !== 'chat');
+
+      ['chat', 'images', 'documents', 'settings'].forEach(p => {
+        const el = document.getElementById(`panel-${p}`);
+        if (el) el.classList.toggle('hidden', p !== view);
+      });
+
+      document.querySelectorAll('.workspace-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === view;
+        btn.className = `workspace-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+          active
+            ? 'bg-purple-500/15 text-[#8b5cf6]'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1a1a24]'
+        }`;
+      });
+
+      if (window.innerWidth < 1024) toggleSidebar(false);
+    }
+
+    // FAQ Accordion
+    const faqItems = [
+      {
+        q: 'Is my chat history saved?',
+        a: 'Yes. All conversations, timestamps, and per-chat language preferences are saved automatically in your browser localStorage and grouped by Today, Yesterday, and Earlier.'
+      },
+      {
+        q: 'Does MONIX AI work on GitHub Pages without a backend?',
+        a: 'Yes. When deployed statically on GitHub Pages without an API key, the AI Chat and Image Studio automatically use a clearly labeled Demo Mode and procedural canvas preview so every button stays interactive.'
+      },
+      {
+        q: 'Which languages are supported?',
+        a: 'You can pick English, Telugu, Hindi, Tamil, Kannada, Malayalam, Bengali, Marathi, Spanish, French, German, Arabic, Japanese, Chinese, or Auto-Detect.'
+      },
+      {
+        q: 'Are the generated PDFs real files?',
+        a: 'Yes. The Documents & PDFs center uses jsPDF directly in your browser to build and download real .pdf files.'
+      }
+    ];
+
+    function renderFaq() {
+      const container = document.getElementById('faq-list');
+      if (!container) return;
+      container.innerHTML = faqItems.map((item, i) => `
+        <div class="rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] overflow-hidden">
+          <button type="button" onclick="toggleFaq(${i})" class="w-full px-5 py-4 flex items-center justify-between text-left text-sm font-semibold hover:text-[#8b5cf6] transition-colors">
+            <span>${escapeHtml(item.q)}</span>
+            <svg id="faq-icon-${i}" class="w-4 h-4 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div id="faq-body-${i}" class="hidden px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            ${escapeHtml(item.a)}
+          </div>
+        </div>
+      `).join('');
+    }
+    function toggleFaq(index) {
+      const body = document.getElementById(`faq-body-${index}`);
+      const icon = document.getElementById(`faq-icon-${index}`);
+      if (!body || !icon) return;
+      const isHidden = body.classList.toggle('hidden');
+      icon.classList.toggle('rotate-180', !isHidden);
+    }
+
+    // Export chat history as JSON
+    function exportChatHistory() {
+      try {
+        const blob = new Blob([JSON.stringify(state.conversations, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `monix-chat-history-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Chat history exported as JSON.', 'success');
+      } catch {
+        showToast('Failed to export chat history.', 'error');
+      }
+    }
+
+    // Procedural Art Preview Fallback (for static hosting without image API)
+    function createProceduralArt(prompt, style) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      const palettes = {
+        Photorealistic: ['#1e1b4b', '#3b82f6', '#8b5cf6', '#c084fc'],
+        'Digital Art': ['#0f172a', '#6366f1', '#ec4899', '#38bdf8'],
+        Minimalist: ['#18181b', '#6d28d9', '#2563eb', '#e2e8f0'],
+        '3D Render': ['#09090b', '#7c3aed', '#0ea5e9', '#a78bfa'],
+        Anime: ['#1e1b4b', '#f472b6', '#60a5fa', '#fde047'],
+        Cyberpunk: ['#050509', '#9333ea', '#06b6d4', '#f43f5e']
+      };
+      const cols = palettes[style] || palettes.Photorealistic;
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, cols[0]);
+      grad.addColorStop(0.55, cols[1]);
+      grad.addColorStop(1, cols[2]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Seeded soft circles
+      let seed = 0;
+      for (let i = 0; i < prompt.length; i++) seed = (seed * 31 + prompt.charCodeAt(i)) >>> 0;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      for (let i = 0; i < 8; i++) {
+        ctx.beginPath();
+        ctx.fillStyle = cols[i % cols.length] + '55';
+        ctx.arc(rand() * 512, rand() * 512, 50 + rand() * 140, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`MONIX Studio • ${style}`, 256, 240);
+      ctx.font = '14px Inter, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fillText(prompt.slice(0, 42) + (prompt.length > 42 ? '…' : ''), 256, 270);
+      ctx.fillText('(Static Demo Preview)', 256, 300);
+      return canvas.toDataURL('image/png');
+    }
+
+    // Smart Demo-Mode AI Response (used when static hosting has no API key)
+    function buildDemoReply(text, lang, attached) {
+      const prefix = `[Demo Mode — ${lang === 'Auto-Detect' ? 'English' : lang}] `;
+      const fileNote = attached ? `\n\nI also received your attached file "${attached.name}".` : '';
+      return `${prefix}You asked: "${text}"${fileNote}\n\nMONIX AI is running in static demo mode because no live Gemini API endpoint is configured on this host (such as GitHub Pages). Your conversation history, rename/delete controls, theme, and PDF generator are all live and saved in your browser.\n\nTo enable live AI replies in production, connect a secure backend proxy (e.g., Vercel or Netlify Function) that forwards requests to Gemini.`;
+    }
+
     // Chat Management with full localStorage persistence
     function normalizeConversations(list) {
       if (!Array.isArray(list)) return [];
@@ -874,6 +1135,10 @@
     function savePreferredLang(lang) {
       state.preferredLang = lang;
       localStorage.setItem('monix_lang', lang);
+      const chatSel = document.getElementById('lang-select');
+      const setSel = document.getElementById('settings-lang');
+      if (chatSel) chatSel.value = lang;
+      if (setSel) setSel.value = lang;
       const chat = getCurrentChat();
       if (chat) {
         chat.language = lang;
@@ -1056,9 +1321,10 @@
         chat.messages.push({ role: 'model', text: reply, timestamp: Date.now() });
         chat.updatedAt = Date.now();
       } catch (err) {
-        chat.messages.push({ role: 'model', text: 'Unable to reach the AI service right now. Please try again or click Regenerate.', error: true, timestamp: Date.now() });
+        const demoReply = buildDemoReply(userMsg.text, state.preferredLang, attached);
+        chat.messages.push({ role: 'model', text: demoReply, timestamp: Date.now() });
         chat.updatedAt = Date.now();
-        showToast('AI request failed. Please retry.', 'error');
+        showToast('API unavailable — replied in Demo Mode.', 'info');
       } finally {
         typingEl.remove();
         state.isSending = false;
@@ -1136,9 +1402,13 @@
         status.textContent = 'Image generated successfully!';
         showToast('Image created!', 'success');
       } catch (err) {
-        status.className = 'mt-4 p-3 rounded-xl text-sm bg-red-500/10 text-red-500 border border-red-500/20';
-        status.textContent = 'Image generation failed. Please try again or simplify your prompt.';
-        showToast('Image generation failed.', 'error');
+        const previewUrl = createProceduralArt(rawPrompt, state.selectedImgStyle);
+        state.gallery.unshift({ id: Date.now(), prompt: rawPrompt + ' (Demo Preview)', style: state.selectedImgStyle, url: previewUrl });
+        localStorage.setItem('monix_gallery', JSON.stringify(state.gallery.slice(0, 12)));
+        renderGallery();
+        status.className = 'mt-4 p-3 rounded-xl text-sm bg-amber-500/10 text-amber-500 border border-amber-500/20';
+        status.textContent = 'No live image API reachable — generated a procedural preview instead.';
+        showToast('Created demo preview image.', 'info');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Generate Image';
@@ -1319,6 +1589,31 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
+
+    // =========================================================
+    // Initialize App on Load
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(state.theme);
+      renderFaq();
+      selectImgStyle(state.selectedImgStyle);
+      updateProfileUI();
+
+      const langSel = document.getElementById('lang-select');
+      const setLangSel = document.getElementById('settings-lang');
+      if (langSel) langSel.value = state.preferredLang;
+      if (setLangSel) setLangSel.value = state.preferredLang;
+
+      if (state.conversations.length === 0) {
+        createNewChat(false);
+      } else {
+        state.currentChatId = state.conversations[0].id;
+      }
+      renderChatList();
+      renderMessages();
+      renderGallery();
+      switchView('home');
+    });
   </script>
 </body>
 </html>
