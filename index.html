@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <title>MONIX AI — Think. Create. Discover.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF for real client-side PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            monix: {
+              purple: '#8b5cf6',
+              blue: '#3b82f6',
+              dark: '#09090b',
+              card: '#121218',
+              border: '#232332'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .font-display { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
+    /* Subtle custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.3); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.55); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.3s ease forwards; }
+    @keyframes pulseDot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .typing-dot { animation: pulseDot 1.3s infinite ease-in-out both; }
+    .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-slate-100 antialiased overflow-x-hidden">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- Confirmation / Rename Modal (replaces native alert/confirm/prompt) -->
+  <div id="monix-modal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] shadow-2xl p-6 animate-fade-in">
+      <h3 id="modal-title" class="font-display font-bold text-lg mb-2">Confirm Action</h3>
+      <p id="modal-message" class="text-sm text-slate-600 dark:text-slate-400 mb-4"></p>
+      <input id="modal-input" type="text" class="hidden w-full px-3.5 py-2.5 mb-4 rounded-xl text-sm bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus:border-[#8b5cf6] focus:outline-none" />
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-[#2a2a3b] hover:bg-slate-100 dark:hover:bg-[#1a1a24] transition-colors">Cancel</button>
+        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] hover:opacity-95 transition-opacity">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       VIEW 1: LANDING PAGE (HOMEPAGE)
+       ========================================================= -->
+  <div id="view-home" class="min-h-screen flex flex-col">
+    <!-- Sticky Navbar -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-[#232332]/80 bg-white/80 dark:bg-[#09090b]/80 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <!-- Brand Logo -->
+        <button onclick="switchView('home')" class="flex items-center gap-2.5 group focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#8b5cf6] to-[#3b82f6] flex items-center justify-center shadow-lg shadow-purple-500/20 group-hover:scale-105 transition-transform">
+            <svg viewBox="0 0 32 32" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 24V8L16 18L27 8V24" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="16" cy="24" r="2" fill="white"/>
+            </svg>
+          </div>
+          <span class="font-display font-bold text-lg tracking-tight">MONIX <span class="text-[#8b5cf6]">AI</span></span>
+        </button>
+
+        <!-- Desktop Nav Links -->
+        <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
+          <a href="#features" class="hover:text-[#8b5cf6] transition-colors">Features</a>
+          <button onclick="switchView('chat')" class="hover:text-[#8b5cf6] transition-colors">Chat</button>
+          <button onclick="switchView('images')" class="hover:text-[#8b5cf6] transition-colors">Images</button>
+          <button onclick="switchView('documents')" class="hover:text-[#8b5cf6] transition-colors">Documents</button>
+          <a href="#pricing" class="hover:text-[#8b5cf6] transition-colors">Pricing</a>
+          <a href="#faq" class="hover:text-[#8b5cf6] transition-colors">FAQ</a>
+        </nav>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2.5">
+          <button onclick="toggleTheme()" aria-label="Toggle Theme" class="p-2.5 rounded-xl border border-slate-200 dark:border-[#232332] hover:bg-slate-100 dark:hover:bg-[#181822] transition-colors">
+            <svg class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          </button>
+          <button onclick="switchView('chat')" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] hover:opacity-95 shadow-md shadow-purple-500/20 transition-all">
+            Start Chatting
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative py-20 sm:py-28 px-4 overflow-hidden">
+      <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[380px] bg-purple-600/15 dark:bg-purple-600/20 blur-[120px] rounded-full"></div>
+        <div class="absolute top-24 right-1/4 w-[400px] h-[280px] bg-blue-600/10 dark:bg-blue-600/15 blur-[100px] rounded-full"></div>
+      </div>
+
+      <div class="max-w-4xl mx-auto text-center animate-fade-in">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 text-purple-600 dark:text-purple-300 text-xs font-semibold mb-6">
+          <span class="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
+          Think. Create. Discover.
+        </div>
+        <h1 class="font-display text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.1] mb-6">
+          Intelligence for <span class="bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] bg-clip-text text-transparent">Everything.</span>
+        </h1>
+        <p class="text-base sm:text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed mb-10">
+          An independent AI platform for multilingual conversations, visual creation, documents, and everyday tasks. Honest, helpful, and built for clarity.
+        </p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <button onclick="switchView('chat')" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl text-base font-semibold text-white bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] hover:opacity-95 shadow-xl shadow-purple-500/25 transition-all">
+            Start Chatting
+          </button>
+          <a href="#features" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl text-base font-semibold border border-slate-300 dark:border-[#2a2a3b] hover:bg-slate-100 dark:hover:bg-[#14141c] transition-colors">
+            Explore Tools
+          </a>
+        </div>
+        <p class="mt-6 text-xs text-slate-500 dark:text-slate-500">
+          Transparent capabilities: MONIX AI strives to be accurate and respectful, and admits uncertainty instead of inventing facts.
+        </p>
+      </div>
+    </section>
+
+    <!-- Feature Showcase -->
+    <section id="features" class="py-16 sm:py-24 px-4 max-w-7xl mx-auto w-full">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <h2 class="font-display text-3xl sm:text-4xl font-bold mb-4">Everything you need in one workspace</h2>
+        <p class="text-slate-600 dark:text-slate-400">Designed for focus, creativity, and multilingual understanding across devices.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Chat -->
+        <div onclick="switchView('chat')" class="cursor-pointer group p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] hover:border-purple-500/50 transition-all shadow-sm">
+          <div class="w-11 h-11 rounded-xl bg-purple-500/10 text-[#8b5cf6] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2">AI Chat</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Context-aware conversations with copy, regenerate, file previews, and local conversation history.</p>
+        </div>
+        <!-- Images -->
+        <div onclick="switchView('images')" class="cursor-pointer group p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] hover:border-blue-500/50 transition-all shadow-sm">
+          <div class="w-11 h-11 rounded-xl bg-blue-500/10 text-[#3b82f6] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2">Image Studio</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Turn text descriptions into visuals with curated styles, variations, and one-click downloads.</p>
+        </div>
+        <!-- Documents -->
+        <div onclick="switchView('documents')" class="cursor-pointer group p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] hover:border-purple-500/50 transition-all shadow-sm">
+          <div class="w-11 h-11 rounded-xl bg-purple-500/10 text-[#8b5cf6] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2">Documents & PDFs</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Draft notes, reports, and summaries, export real downloadable PDFs, and inspect uploaded text files.</p>
+        </div>
+        <!-- Translation -->
+        <div onclick="switchView('chat')" class="cursor-pointer group p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] hover:border-blue-500/50 transition-all shadow-sm">
+          <div class="w-11 h-11 rounded-xl bg-blue-500/10 text-[#3b82f6] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10M14 18h6"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2">Multilingual & Translation</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Communicate naturally across English, Telugu, Hindi, Tamil, Kannada, Spanish, French, Japanese, and more.</p>
+        </div>
+        <!-- Voice -->
+        <div onclick="switchView('chat')" class="cursor-pointer group p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] hover:border-purple-500/50 transition-all shadow-sm">
+          <div class="w-11 h-11 rounded-xl bg-purple-500/10 text-[#8b5cf6] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2">Voice Input</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Speak directly into the chat composer using built-in browser speech recognition where supported.</p>
+        </div>
+        <!-- Privacy -->
+        <div onclick="switchView('settings')" class="cursor-pointer group p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] hover:border-blue-500/50 transition-all shadow-sm">
+          <div class="w-11 h-11 rounded-xl bg-blue-500/10 text-[#3b82f6] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2">Transparent & Private</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Manage your local session, theme, preferred language, and data clearing controls from Settings.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-16 sm:py-24 px-4 max-w-6xl mx-auto w-full">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 mb-3">
+          Proposed Plans — No real payments active
+        </span>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold mb-3">Simple, configurable plans</h2>
+        <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base">These tiers are proposed blueprints for future subscription rollouts. All limits are configurable.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Free -->
+        <div class="p-7 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] flex flex-col">
+          <h3 class="font-display font-bold text-xl mb-1">Free</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Introductory access to everyday AI.</p>
+          <div class="text-3xl font-display font-extrabold mb-6">$0 <span class="text-sm font-normal text-slate-500">/ month</span></div>
+          <ul class="space-y-3 text-sm text-slate-600 dark:text-slate-300 mb-8 flex-1">
+            <li>• Limited daily AI conversations</li>
+            <li>• Multilingual chat & translation</li>
+            <li>• Basic PDF document export</li>
+            <li>• Limited image generation access</li>
+          </ul>
+          <button onclick="switchView('chat')" class="w-full py-2.5 rounded-xl border border-slate-300 dark:border-[#2a2a3b] font-semibold text-sm hover:bg-slate-100 dark:hover:bg-[#1a1a24] transition-colors">Try Free</button>
+        </div>
+        <!-- Plus -->
+        <div class="p-7 rounded-2xl bg-gradient-to-b from-purple-500/10 to-blue-500/5 dark:from-[#171526] dark:to-[#121218] border-2 border-[#8b5cf6] flex flex-col relative shadow-xl shadow-purple-500/10">
+          <span class="absolute -top-3 right-5 px-3 py-0.5 rounded-full text-xs font-semibold bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] text-white">Popular Blueprint</span>
+          <h3 class="font-display font-bold text-xl mb-1">Plus</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">For regular learners & creators.</p>
+          <div class="text-3xl font-display font-extrabold mb-6">TBD <span class="text-sm font-normal text-slate-500">/ configurable</span></div>
+          <ul class="space-y-3 text-sm text-slate-700 dark:text-slate-200 mb-8 flex-1">
+            <li>• Higher AI conversation limits</li>
+            <li>• Expanded document & PDF creation</li>
+            <li>• Monthly image-generation allowance</li>
+            <li>• Priority response handling</li>
+          </ul>
+          <button onclick="showToast('Proposed plan only — no payment processing is active yet.', 'info')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] text-white font-semibold text-sm hover:opacity-95 transition-opacity">Preview Plus</button>
+        </div>
+        <!-- Pro -->
+        <div class="p-7 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] flex flex-col">
+          <h3 class="font-display font-bold text-xl mb-1">Pro</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Built for power users & teams.</p>
+          <div class="text-3xl font-display font-extrabold mb-6">TBD <span class="text-sm font-normal text-slate-500">/ configurable</span></div>
+          <ul class="space-y-3 text-sm text-slate-600 dark:text-slate-300 mb-8 flex-1">
+            <li>• Highest configurable usage limits</li>
+            <li>• Advanced creative & document tools</li>
+            <li>• Extended file analysis capacity</li>
+            <li>• Early access to new workflows</li>
+          </ul>
+          <button onclick="showToast('Proposed plan only — no payment processing is active yet.', 'info')" class="w-full py-2.5 rounded-xl border border-slate-300 dark:border-[#2a2a3b] font-semibold text-sm hover:bg-slate-100 dark:hover:bg-[#1a1a24] transition-colors">Preview Pro</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="py-16 px-4 max-w-3xl mx-auto w-full">
+      <h2 class="font-display text-3xl font-bold text-center mb-10">Frequently Asked Questions</h2>
+      <div class="space-y-3" id="faq-list">
+        <!-- Populated cleanly via JS -->
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-slate-200 dark:border-[#232332] py-10 px-4">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
+        <div class="flex items-center gap-2 font-display font-bold text-slate-800 dark:text-slate-200">
+          MONIX <span class="text-[#8b5cf6]">AI</span>
+          <span class="font-sans font-normal text-xs text-slate-500 ml-2">Think. Create. Discover.</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-6">
+          <button onclick="showToast('MONIX AI is an independent AI platform built for clarity and multilingual access.', 'info')" class="hover:text-[#8b5cf6]">About</button>
+          <button onclick="showToast('Contact support can be configured with your backend email service.', 'info')" class="hover:text-[#8b5cf6]">Contact</button>
+          <button onclick="showToast('Conversations stay in your browser local storage in this MVP workspace.', 'info')" class="hover:text-[#8b5cf6]">Privacy Policy</button>
+          <button onclick="showToast('AI responses should always be verified for critical decisions.', 'info')" class="hover:text-[#8b5cf6]">Terms</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       VIEW 2: WORKSPACE SHELL (CHAT, IMAGES, DOCUMENTS, SETTINGS)
+       ========================================================= -->
+  <div id="view-workspace" class="hidden h-screen w-full overflow-hidden flex bg-slate-50 dark:bg-[#09090b]">
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
+
+    <!-- Collapsible Sidebar -->
+    <aside id="workspace-sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-72 bg-white dark:bg-[#0e0e14] border-r border-slate-200 dark:border-[#232332] flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0">
+      <!-- Sidebar Header -->
+      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200 dark:border-[#232332]">
+        <button onclick="switchView('home')" class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#8b5cf6] to-[#3b82f6] flex items-center justify-center">
+            <svg viewBox="0 0 32 32" class="w-4 h-4" fill="none"><path d="M5 24V8L16 18L27 8V24" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="24" r="2" fill="white"/></svg>
+          </div>
+          <span class="font-display font-bold text-base tracking-tight">MONIX <span class="text-[#8b5cf6]">AI</span></span>
+        </button>
+        <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1a1a24]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- New Chat Button -->
+      <div class="p-3">
+        <button onclick="createNewChat()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-95 shadow-md shadow-purple-500/20 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          New Chat
+        </button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="px-3 pb-2 space-y-1">
+        <button data-tab="chat" onclick="switchView('chat')" class="workspace-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          AI Chat
+        </button>
+        <button data-tab="images" onclick="switchView('images')" class="workspace-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          Image Studio
+        </button>
+        <button data-tab="documents" onclick="switchView('documents')" class="workspace-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>
+          Documents & PDFs
+        </button>
+        <button data-tab="settings" onclick="switchView('settings')" class="workspace-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings & Account
+        </button>
+      </div>
+
+      <!-- Search Conversations -->
+      <div class="px-3 pt-2">
+        <div class="relative">
+          <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input id="chat-search" oninput="renderChatList()" type="text" placeholder="Search conversations..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-[#16161f] border border-transparent focus:border-[#8b5cf6] focus:outline-none">
+        </div>
+      </div>
+
+      <!-- Conversation History -->
+      <div id="conversation-list" class="flex-1 overflow-y-auto px-3 py-3 space-y-3"></div>
+
+      <!-- Clear All History Button -->
+      <div class="px-3 pb-2">
+        <button onclick="confirmClearAllHistory()" class="w-full py-1.5 px-3 rounded-xl text-[11px] font-medium text-slate-500 hover:text-red-500 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-colors flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14z"/></svg>
+          Clear All History
+        </button>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-slate-200 dark:border-[#232332] flex items-center justify-between gap-2">
+        <button onclick="switchView('settings')" class="flex items-center gap-2 text-xs font-medium truncate hover:text-[#8b5cf6]">
+          <div class="w-7 h-7 rounded-full bg-gradient-to-br from-[#8b5cf6] to-[#3b82f6] text-white flex items-center justify-center font-bold text-xs shrink-0" id="sidebar-avatar">G</div>
+          <span id="sidebar-username" class="truncate">Guest User</span>
+        </button>
+        <button onclick="toggleTheme()" aria-label="Toggle Theme" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1a1a24] shrink-0">
+          <svg class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2"/></svg>
+          <svg class="w-4 h-4 block dark:hidden text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col min-w-0 h-full">
+      <!-- Top Bar -->
+      <header class="h-16 px-4 sm:px-6 border-b border-slate-200 dark:border-[#232332] bg-white/80 dark:bg-[#0e0e14]/80 backdrop-blur-md flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-[#1a1a24]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <h1 id="workspace-title" class="font-display font-bold text-base sm:text-lg truncate">AI Chat</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-clear-chat" onclick="clearCurrentChat()" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-[#2a2a3b] hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30 transition-colors">
+            Clear Chat
+          </button>
+          <button onclick="switchView('home')" class="hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-[#2a2a3b] hover:bg-slate-100 dark:hover:bg-[#1a1a24] transition-colors">
+            Home
+          </button>
+        </div>
+      </header>
+
+      <!-- SUB-VIEW: CHAT -->
+      <section id="panel-chat" class="flex-1 flex flex-col min-h-0">
+        <div id="chat-messages" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-5">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Attached File Preview Bar -->
+        <div id="attachment-preview" class="hidden px-4 sm:px-8 pb-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-xs text-purple-600 dark:text-purple-300">
+            <span id="attachment-name" class="truncate max-w-[220px]">file.txt</span>
+            <button onclick="clearAttachment()" class="hover:text-red-400 font-bold">&times;</button>
+          </div>
+        </div>
+
+        <!-- Chat Input Bar -->
+        <div class="p-3 sm:p-5 border-t border-slate-200 dark:border-[#232332] bg-white dark:bg-[#0e0e14] shrink-0">
+          <div class="max-w-4xl mx-auto">
+            <!-- Utility Controls Row -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-1.5">
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#16161f] hover:bg-slate-200 dark:hover:bg-[#222230] transition-colors" title="Upload file (.txt, .md, .csv, .pdf, image)">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  Upload
+                  <input id="chat-file-input" type="file" class="hidden" onchange="handleChatFileUpload(event)" accept=".txt,.md,.csv,.pdf,image/*">
+                </label>
+                <button onclick="switchView('images')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#16161f] hover:bg-slate-200 dark:hover:bg-[#222230] transition-colors">
+                  <svg class="w-3.5 h-3.5 text-[#3b82f6]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                  Image
+                </button>
+                <button onclick="switchView('documents')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#16161f] hover:bg-slate-200 dark:hover:bg-[#222230] transition-colors">
+                  <svg class="w-3.5 h-3.5 text-[#8b5cf6]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                  PDF
+                </button>
+                <button id="btn-voice" onclick="toggleVoiceInput()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#16161f] hover:bg-slate-200 dark:hover:bg-[#222230] transition-colors" title="Voice Input">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                  <span id="voice-label">Voice</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="lang-select" class="text-[11px] text-slate-500 hidden sm:inline">Language:</label>
+                <select id="lang-select" onchange="savePreferredLang(this.value)" class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus:outline-none focus:border-[#8b5cf6]">
+                  <option value="Auto-Detect">Auto-Detect</option>
+                  <option value="English">English</option>
+                  <option value="Telugu">Telugu</option>
+                  <option value="Hindi">Hindi</option>
+                  <option value="Tamil">Tamil</option>
+                  <option value="Kannada">Kannada</option>
+                  <option value="Malayalam">Malayalam</option>
+                  <option value="Bengali">Bengali</option>
+                  <option value="Marathi">Marathi</option>
+                  <option value="Spanish">Spanish</option>
+                  <option value="French">French</option>
+                  <option value="German">German</option>
+                  <option value="Arabic">Arabic</option>
+                  <option value="Japanese">Japanese</option>
+                  <option value="Chinese">Chinese</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Textarea & Send -->
+            <div class="flex items-end gap-2 bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus-within:border-[#8b5cf6] rounded-2xl p-2 transition-colors">
+              <textarea id="chat-input" rows="1" placeholder="Ask MONIX AI anything... (Enter to send, Shift+Enter for new line)" class="flex-1 bg-transparent resize-none max-h-40 px-2 py-1.5 text-sm focus:outline-none" onkeydown="handleChatKeydown(event)" oninput="autoResizeTextarea(this)"></textarea>
+              <button id="btn-send" onclick="sendMessage()" class="p-2.5 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] text-white hover:opacity-95 disabled:opacity-40 transition-all shrink-0" aria-label="Send message">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400 dark:text-slate-500 text-center mt-2">
+              MONIX AI may make mistakes. Please verify important information.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB-VIEW: IMAGE STUDIO -->
+      <section id="panel-images" class="hidden flex-1 overflow-y-auto p-4 sm:p-8">
+        <div class="max-w-5xl mx-auto space-y-6">
+          <div class="p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] shadow-sm">
+            <h2 class="font-display font-bold text-xl mb-1">Image Generation Studio</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Describe what you want to create. Powered by Gemini image generation.</p>
+            <div class="space-y-4">
+              <textarea id="img-prompt" rows="3" placeholder="e.g., A futuristic minimalist library floating above misty mountains at twilight, soft purple and blue lighting..." class="w-full rounded-xl p-3.5 text-sm bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus:border-[#8b5cf6] focus:outline-none resize-none"></textarea>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2" id="img-styles">
+                  <button type="button" onclick="selectImgStyle('Photorealistic')" data-style="Photorealistic" class="img-style-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">Photorealistic</button>
+                  <button type="button" onclick="selectImgStyle('Digital Art')" data-style="Digital Art" class="img-style-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">Digital Art</button>
+                  <button type="button" onclick="selectImgStyle('Minimalist')" data-style="Minimalist" class="img-style-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">Minimalist</button>
+                  <button type="button" onclick="selectImgStyle('3D Render')" data-style="3D Render" class="img-style-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">3D Render</button>
+                  <button type="button" onclick="selectImgStyle('Anime')" data-style="Anime" class="img-style-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">Anime</button>
+                  <button type="button" onclick="selectImgStyle('Cyberpunk')" data-style="Cyberpunk" class="img-style-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">Cyberpunk</button>
+                </div>
+                <button id="btn-gen-img" onclick="generateImage()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] text-white text-sm font-semibold hover:opacity-95 transition-all">
+                  Generate Image
+                </button>
+              </div>
+            </div>
+            <div id="img-status" class="hidden mt-4 p-3 rounded-xl text-sm"></div>
+          </div>
+
+          <!-- Gallery -->
+          <div>
+            <h3 class="font-display font-semibold text-base mb-4">Generated Gallery</h3>
+            <div id="img-gallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div class="col-span-full text-center py-12 rounded-2xl border border-dashed border-slate-300 dark:border-[#2a2a3b] text-slate-400 text-sm">
+                No images generated yet. Enter a prompt above to start creating.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB-VIEW: DOCUMENTS & PDF CENTER -->
+      <section id="panel-documents" class="hidden flex-1 overflow-y-auto p-4 sm:p-8">
+        <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Left: Real PDF Creator -->
+          <div class="p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] shadow-sm space-y-4">
+            <div>
+              <h2 class="font-display font-bold text-xl mb-1">Create Real PDF</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Draft content or use a template. The download button appears only after a real PDF is generated.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="applyDocTemplate('report')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#16161f] hover:bg-purple-500/15 hover:text-purple-400">Simple Report</button>
+              <button onclick="applyDocTemplate('notes')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#16161f] hover:bg-purple-500/15 hover:text-purple-400">Study Notes</button>
+              <button onclick="applyDocTemplate('meeting')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#16161f] hover:bg-purple-500/15 hover:text-purple-400">Meeting Summary</button>
+              <button onclick="applyDocTemplate('memo')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#16161f] hover:bg-purple-500/15 hover:text-purple-400">Professional Memo</button>
+            </div>
+            <input id="pdf-title" type="text" placeholder="Document Title" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus:border-[#8b5cf6] focus:outline-none">
+            <textarea id="pdf-body" rows="8" placeholder="Write or paste your document content here..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus:border-[#8b5cf6] focus:outline-none resize-y"></textarea>
+            <div class="flex flex-wrap items-center gap-3">
+              <button onclick="createRealPdf()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] text-white text-sm font-semibold hover:opacity-95 transition-all">
+                Generate PDF
+              </button>
+              <a id="pdf-download-link" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors" download="MONIX_Document.pdf">
+                Download PDF
+              </a>
+            </div>
+            <p id="pdf-status" class="text-xs text-slate-500 hidden"></p>
+          </div>
+
+          <!-- Right: Upload & Analyze -->
+          <div class="p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] shadow-sm space-y-4">
+            <div>
+              <h2 class="font-display font-bold text-xl mb-1">Upload & Summarize</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Upload <code class="text-xs">.txt</code>, <code class="text-xs">.md</code>, or <code class="text-xs">.csv</code> files (max 2MB) to inspect and ask AI questions.</p>
+            </div>
+            <label class="block cursor-pointer border-2 border-dashed border-slate-300 dark:border-[#2a2a3b] hover:border-[#8b5cf6] rounded-2xl p-6 text-center transition-colors">
+              <svg class="w-8 h-8 mx-auto mb-2 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+              <span class="text-sm font-medium block">Click to upload a document</span>
+              <span class="text-xs text-slate-500">.txt, .md, .csv, .pdf (binary PDF notice shown if unreadable)</span>
+              <input type="file" class="hidden" accept=".txt,.md,.csv,.pdf" onchange="handleDocInspectUpload(event)">
+            </label>
+            <div id="doc-inspect-info" class="hidden text-xs p-3 rounded-xl bg-slate-100 dark:bg-[#16161f] text-slate-600 dark:text-slate-300"></div>
+            <textarea id="doc-question" rows="2" placeholder="Ask a question about the uploaded file (optional, leave blank to summarize)..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus:border-[#8b5cf6] focus:outline-none resize-none"></textarea>
+            <button id="btn-analyze-doc" onclick="analyzeUploadedDocument()" class="px-5 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-purple-600 text-white text-sm font-semibold transition-colors">
+              Analyze with AI
+            </button>
+            <div id="doc-ai-output" class="hidden p-4 rounded-xl bg-slate-100 dark:bg-[#16161f] text-sm whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB-VIEW: SETTINGS & ACCOUNT -->
+      <section id="panel-settings" class="hidden flex-1 overflow-y-auto p-4 sm:p-8">
+        <div class="max-w-2xl mx-auto space-y-6">
+          <div class="p-6 rounded-2xl bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="font-display font-bold text-xl">Account & Profile</h2>
+                <p class="text-xs text-amber-500 mt-0.5">Local session / demo auth until backend database is configured.</p>
+              </div>
+              <span id="auth-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 dark:bg-[#1f1f2b]">Guest</span>
+            </div>
+            <div class="space-y-3">
+              <input id="auth-name" type="text" placeholder="Display Name" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-[#2a2a3b] focus:border-[#8b5cf6] focus:outline-none">
+    // Chat Management with full localStorage persistence
+    function normalizeConversations(list) {
+      if (!Array.isArray(list)) return [];
+      const now = Date.now();
+      return list.map(c => ({
+        id: c.id || ('chat_' + now + '_' + Math.random().toString(36).slice(2, 6)),
+        title: c.title || 'New Conversation',
+        language: c.language || state.preferredLang || 'Auto-Detect',
+        createdAt: c.createdAt || c.updatedAt || now,
+        updatedAt: c.updatedAt || c.createdAt || now,
+        messages: Array.isArray(c.messages) ? c.messages.map(m => ({
+          role: m.role,
+          text: m.text || m.content || '',
+          timestamp: m.timestamp || c.updatedAt || now,
+          attachmentName: m.attachmentName || null,
+          error: !!m.error
+        })) : []
+      })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    }
+    state.conversations = normalizeConversations(state.conversations);
+
+    function saveConversations() {
+      try {
+        localStorage.setItem('monix_conversations', JSON.stringify(state.conversations));
+      } catch (e) {
+        showToast('Could not save chat history (storage full).', 'error');
+      }
+    }
+    function getCurrentChat() {
+      return state.conversations.find(c => c.id === state.currentChatId);
+    }
+    function createNewChat(render = true) {
+      const now = Date.now();
+      const newChat = {
+        id: 'chat_' + now,
+        title: 'New Conversation',
+        language: state.preferredLang || 'Auto-Detect',
+        messages: [],
+        createdAt: now,
+        updatedAt: now
+      };
+      state.conversations.unshift(newChat);
+      state.currentChatId = newChat.id;
+      saveConversations();
+      if (render) {
+        renderChatList();
+        renderMessages();
+        switchView('chat');
+      }
+    }
+    function selectChat(id) {
+      state.currentChatId = id;
+      const chat = getCurrentChat();
+      if (chat && chat.language) {
+        state.preferredLang = chat.language;
+        const sel = document.getElementById('lang-select');
+        if (sel) sel.value = chat.language;
+      }
+      renderChatList();
+      renderMessages();
+      switchView('chat');
+    }
+
+    // In-app Modal Helpers
+    let modalCallback = null;
+    function openConfirmModal(title, message, onConfirm, isDanger = false) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+      const input = document.getElementById('modal-input');
+      input.classList.add('hidden');
+      const btn = document.getElementById('modal-confirm-btn');
+      btn.textContent = isDanger ? 'Delete' : 'Confirm';
+      btn.className = isDanger
+        ? 'px-4 py-2 rounded-xl text-xs font-semibold text-white bg-red-600 hover:bg-red-500 transition-colors'
+        : 'px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] hover:opacity-95 transition-opacity';
+      modalCallback = () => onConfirm();
+      btn.onclick = () => { if (modalCallback) modalCallback(); closeModal(); };
+      const modal = document.getElementById('monix-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function openRenameModal(chatId) {
+      const chat = state.conversations.find(c => c.id === chatId);
+      if (!chat) return;
+      document.getElementById('modal-title').textContent = 'Rename Conversation';
+      document.getElementById('modal-message').textContent = 'Enter a new title for this chat.';
+      const input = document.getElementById('modal-input');
+      input.value = chat.title;
+      input.classList.remove('hidden');
+      const btn = document.getElementById('modal-confirm-btn');
+      btn.textContent = 'Save';
+      btn.className = 'px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] hover:opacity-95 transition-opacity';
+      modalCallback = () => {
+        const val = input.value.trim();
+        if (val) {
+          chat.title = val.slice(0, 60);
+          chat.updatedAt = Date.now();
+          saveConversations();
+          renderChatList();
+          showToast('Conversation renamed.', 'success');
+        }
+      };
+      btn.onclick = () => { if (modalCallback) modalCallback(); closeModal(); };
+      input.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); btn.click(); } };
+      const modal = document.getElementById('monix-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => { input.focus(); input.select(); }, 50);
+    }
+    function closeModal() {
+      const modal = document.getElementById('monix-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modalCallback = null;
+    }
+
+    function renameChatPrompt(e, id) {
+      e.stopPropagation();
+      openRenameModal(id);
+    }
+    function deleteChat(e, id) {
+      e.stopPropagation();
+      const chat = state.conversations.find(c => c.id === id);
+      openConfirmModal(
+        'Delete Conversation',
+        `Are you sure you want to delete "${chat?.title || 'this chat'}"? This cannot be undone.`,
+        () => {
+          state.conversations = state.conversations.filter(c => c.id !== id);
+          if (state.currentChatId === id) {
+            state.currentChatId = state.conversations[0]?.id || null;
+            if (!state.currentChatId) createNewChat(false);
+          }
+          saveConversations();
+          renderChatList();
+          renderMessages();
+          showToast('Conversation deleted.', 'info');
+        },
+        true
+      );
+    }
+    function confirmClearAllHistory() {
+      if (state.conversations.length === 0) {
+        showToast('No conversations to clear.', 'info');
+        return;
+      }
+      openConfirmModal(
+        'Clear All History',
+        'This will permanently remove all saved conversations from this browser. Continue?',
+        () => {
+          state.conversations = [];
+          localStorage.removeItem('monix_conversations');
+          createNewChat(false);
+          renderChatList();
+          renderMessages();
+          showToast('All chat history cleared.', 'info');
+        },
+        true
+      );
+    }
+    function clearCurrentChat() {
+      const chat = getCurrentChat();
+      if (!chat) return;
+      openConfirmModal(
+        'Clear Current Chat',
+        'Remove all messages in this conversation?',
+        () => {
+          chat.messages = [];
+          chat.title = 'New Conversation';
+          chat.updatedAt = Date.now();
+          saveConversations();
+          renderChatList();
+          renderMessages();
+          showToast('Conversation cleared.', 'info');
+        },
+        true
+      );
+    }
+
+    function getDateGroupLabel(timestamp) {
+      const now = new Date();
+      const d = new Date(timestamp || Date.now());
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startOfYesterday = startOfToday - 86400000;
+      const t = d.getTime();
+      if (t >= startOfToday) return 'Today';
+      if (t >= startOfYesterday) return 'Yesterday';
+      return 'Earlier';
+    }
+
+    function renderChatList() {
+      const query = (document.getElementById('chat-search')?.value || '').toLowerCase();
+      const container = document.getElementById('conversation-list');
+      const sorted = [...state.conversations].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const filtered = sorted.filter(c =>
+        c.title.toLowerCase().includes(query) ||
+        c.messages.some(m => (m.text || '').toLowerCase().includes(query))
+      );
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-400 px-3 py-4 text-center">No matching chats.</div>`;
+        return;
+      }
+
+      const groups = { Today: [], Yesterday: [], Earlier: [] };
+      filtered.forEach(c => {
+        groups[getDateGroupLabel(c.updatedAt || c.createdAt)].push(c);
+      });
+
+      const renderGroup = (label, items) => {
+        if (!items.length) return '';
+        return `
+          <div class="space-y-1">
+            <div class="px-2 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">${label}</div>
+            ${items.map(c => `
+              <div onclick="selectChat('${c.id}')" class="group flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl cursor-pointer text-xs transition-colors ${c.id === state.currentChatId ? 'bg-purple-500/15 text-[#8b5cf6] font-medium' : 'hover:bg-slate-100 dark:hover:bg-[#1a1a24] text-slate-600 dark:text-slate-300'}">
+                <span class="truncate flex-1">${escapeHtml(c.title)}</span>
+                <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                  <button onclick="renameChatPrompt(event, '${c.id}')" class="p-1 text-slate-400 hover:text-[#8b5cf6]" title="Rename">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  </button>
+                  <button onclick="deleteChat(event, '${c.id}')" class="p-1 text-slate-400 hover:text-red-500" title="Delete">&times;</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      };
+
+      container.innerHTML =
+        renderGroup('Today', groups.Today) +
+        renderGroup('Yesterday', groups.Yesterday) +
+        renderGroup('Earlier', groups.Earlier);
+    }
+
+    function renderMessages() {
+      const chat = getCurrentChat();
+      const box = document.getElementById('chat-messages');
+      if (!chat || chat.messages.length === 0) {
+        box.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto py-12 animate-fade-in">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#8b5cf6] to-[#3b82f6] flex items-center justify-center shadow-lg shadow-purple-500/25 mb-5">
+              <svg viewBox="0 0 32 32" class="w-7 h-7" fill="none"><path d="M5 24V8L16 18L27 8V24" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="24" r="2" fill="white"/></svg>
+            </div>
+            <h2 class="font-display text-2xl font-bold mb-2">How can I help you today?</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-7">Ask a question, translate text, draft notes, or brainstorm ideas in your preferred language.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+              <button onclick="usePrompt('Explain quantum computing simply in English and Telugu.')" class="p-3.5 rounded-xl text-left text-xs border border-slate-200 dark:border-[#232332] bg-white dark:bg-[#121218] hover:border-[#8b5cf6] transition-colors">
+                <strong>Multilingual</strong><br><span class="text-slate-500">Explain quantum computing in English & Telugu</span>
+              </button>
+              <button onclick="usePrompt('Draft a concise project status memo for my team.')" class="p-3.5 rounded-xl text-left text-xs border border-slate-200 dark:border-[#232332] bg-white dark:bg-[#121218] hover:border-[#8b5cf6] transition-colors">
+                <strong>Writing</strong><br><span class="text-slate-500">Draft a concise project status memo</span>
+              </button>
+              <button onclick="usePrompt('Give me a 5-day beginner study plan for Python.')" class="p-3.5 rounded-xl text-left text-xs border border-slate-200 dark:border-[#232332] bg-white dark:bg-[#121218] hover:border-[#8b5cf6] transition-colors">
+                <strong>Learning</strong><br><span class="text-slate-500">5-day beginner study plan for Python</span>
+              </button>
+              <button onclick="usePrompt('Translate: Good morning, have a productive day! into Hindi, Tamil, and Spanish.')" class="p-3.5 rounded-xl text-left text-xs border border-slate-200 dark:border-[#232332] bg-white dark:bg-[#121218] hover:border-[#8b5cf6] transition-colors">
+                <strong>Translation</strong><br><span class="text-slate-500">Translate into Hindi, Tamil, and Spanish</span>
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = chat.messages.map((m, idx) => {
+        if (m.role === 'user') {
+          return `
+            <div class="flex justify-end animate-fade-in">
+              <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm px-4 py-3 bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] text-white text-sm leading-relaxed whitespace-pre-wrap shadow-md">
+                ${m.attachmentName ? `<div class="text-[11px] opacity-85 mb-1">📎 ${escapeHtml(m.attachmentName)}</div>` : ''}
+                ${escapeHtml(m.text)}
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="flex justify-start animate-fade-in">
+            <div class="max-w-[90%] sm:max-w-[78%] rounded-2xl rounded-tl-sm px-4 py-3.5 bg-white dark:bg-[#14141d] border border-slate-200 dark:border-[#232332] text-sm leading-relaxed shadow-sm">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="text-xs font-display font-bold text-[#8b5cf6]">MONIX AI</span>
+              </div>
+              <div class="whitespace-pre-wrap ${m.error ? 'text-red-500' : ''}">${escapeHtml(m.text)}</div>
+              <div class="flex items-center gap-2 mt-3 pt-2 border-t border-slate-100 dark:border-[#232332]">
+                <button onclick="copyText(${idx})" class="text-[11px] text-slate-500 hover:text-[#8b5cf6] font-medium">Copy</button>
+                ${idx === chat.messages.length - 1 ? `<button onclick="regenerateLast()" class="text-[11px] text-slate-500 hover:text-[#8b5cf6] font-medium">Regenerate</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function usePrompt(text) {
+      const input = document.getElementById('chat-input');
+      input.value = text;
+      autoResizeTextarea(input);
+      sendMessage();
+    }
+
+    function handleChatKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+    }
+
+    function savePreferredLang(lang) {
+      state.preferredLang = lang;
+      localStorage.setItem('monix_lang', lang);
+      const chat = getCurrentChat();
+      if (chat) {
+        chat.language = lang;
+        saveConversations();
+      }
+      showToast(`Response language set to ${lang}`, 'info');
+    }
+
+    // File Attachment in Chat
+    function handleChatFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.size > 4 * 1024 * 1024) {
+        showToast('File too large. Maximum size is 4MB.', 'error');
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      if (file.type.startsWith('image/')) {
+        reader.onload = () => {
+          const base64 = reader.result.split(',')[1];
+          state.attachment = { name: file.name, mimeType: file.type, base64 };
+          document.getElementById('attachment-name').textContent = file.name;
+          document.getElementById('attachment-preview').classList.remove('hidden');
+          showToast(`Attached image: ${file.name}`, 'success');
+        };
+        reader.readAsDataURL(file);
+      } else {
+        reader.onload = () => {
+          state.attachment = { name: file.name, mimeType: file.type || 'text/plain', text: String(reader.result).slice(0, 12000) };
+          document.getElementById('attachment-name').textContent = file.name;
+          document.getElementById('attachment-preview').classList.remove('hidden');
+          showToast(`Attached file: ${file.name}`, 'success');
+        };
+        reader.readAsText(file);
+      }
+      event.target.value = '';
+    }
+
+    function clearAttachment() {
+      state.attachment = null;
+      document.getElementById('attachment-preview').classList.add('hidden');
+    }
+
+    // Voice Input
+    let recognition = null;
+    function toggleVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Voice input is not supported in this browser.', 'error');
+        return;
+      }
+      if (recognition) {
+        recognition.stop();
+        recognition = null;
+        document.getElementById('voice-label').textContent = 'Voice';
+        return;
+      }
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      document.getElementById('voice-label').textContent = 'Listening...';
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        const input = document.getElementById('chat-input');
+        input.value = (input.value ? input.value + ' ' : '') + transcript;
+        autoResizeTextarea(input);
+      };
+      recognition.onerror = () => {
+        showToast('Voice recognition error. Please check microphone permissions.', 'error');
+      };
+      recognition.onend = () => {
+        recognition = null;
+        document.getElementById('voice-label').textContent = 'Voice';
+      };
+      recognition.start();
+    }
+
+    // Fetch with exponential backoff
+    async function fetchWithBackoff(url, options, retries = 2) {
+      let delay = 1000;
+      for (let i = 0; i <= retries; i++) {
+        try {
+          const res = await fetch(url, options);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          if (i === retries) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    // Send Message to Gemini
+    async function sendMessage(overrideText = null) {
+      if (state.isSending) return;
+      const input = document.getElementById('chat-input');
+      const text = overrideText !== null ? overrideText : input.value.trim();
+      if (!text && !state.attachment) {
+        showToast('Please enter a message or attach a file.', 'error');
+        return;
+      }
+
+      const chat = getCurrentChat();
+      if (!chat) return;
+
+      const userMsg = {
+        role: 'user',
+        text: text || 'Analyze this attached file.',
+        timestamp: Date.now(),
+        attachmentName: state.attachment?.name || null
+      };
+      const attached = state.attachment;
+      chat.messages.push(userMsg);
+      chat.updatedAt = Date.now();
+      chat.language = state.preferredLang || chat.language || 'Auto-Detect';
+      if (chat.messages.length === 1 || chat.title === 'New Conversation') {
+        chat.title = (text || attached?.name || 'Conversation').replace(/\s+/g, ' ').trim().slice(0, 40);
+      }
+      if (overrideText === null) {
+        input.value = '';
+        input.style.height = 'auto';
+        clearAttachment();
+      }
+      saveConversations();
+      renderChatList();
+      renderMessages();
+
+      // Show typing indicator
+      state.isSending = true;
+      document.getElementById('btn-send').disabled = true;
+      const box = document.getElementById('chat-messages');
+      const typingEl = document.createElement('div');
+      typingEl.id = 'typing-indicator';
+      typingEl.className = 'flex justify-start animate-fade-in';
+      typingEl.innerHTML = `
+        <div class="rounded-2xl rounded-tl-sm px-4 py-3 bg-white dark:bg-[#14141d] border border-slate-200 dark:border-[#232332] flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#8b5cf6] typing-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-[#8b5cf6] typing-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-[#8b5cf6] typing-dot"></span>
+        </div>`;
+      box.appendChild(typingEl);
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const contents = chat.messages.slice(-10).map(m => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }]
+        }));
+        // Inject attachment into latest user message
+        if (attached) {
+          const last = contents[contents.length - 1];
+          if (attached.base64) {
+            last.parts.push({ inlineData: { mimeType: attached.mimeType, data: attached.base64 } });
+          } else if (attached.text) {
+            last.parts[0].text += `\n\n[Attached File: ${attached.name}]\n${attached.text}`;
+          }
+        }
+
+        const langInstruction = state.preferredLang === 'Auto-Detect'
+          ? 'Respond in the same language (or mixed language) the user used.'
+          : `Respond primarily in ${state.preferredLang}.`;
+
+        const payload = {
+          contents,
+          systemInstruction: {
+            parts: [{ text: `You are MONIX AI (Tagline: Think. Create. Discover.), a professional, patient, intelligent, and respectful assistant. Be clear and honest; admit uncertainty rather than inventing facts. ${langInstruction}` }]
+          }
+        };
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const result = await fetchWithBackoff(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const reply = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!reply) throw new Error('Empty response from AI model.');
+        chat.messages.push({ role: 'model', text: reply, timestamp: Date.now() });
+        chat.updatedAt = Date.now();
+      } catch (err) {
+        chat.messages.push({ role: 'model', text: 'Unable to reach the AI service right now. Please try again or click Regenerate.', error: true, timestamp: Date.now() });
+        chat.updatedAt = Date.now();
+        showToast('AI request failed. Please retry.', 'error');
+      } finally {
+        typingEl.remove();
+        state.isSending = false;
+        document.getElementById('btn-send').disabled = false;
+        saveConversations();
+        renderChatList();
+        renderMessages();
+      }
+    }
+
+    function regenerateLast() {
+      const chat = getCurrentChat();
+      if (!chat || chat.messages.length < 2) return;
+      if (chat.messages[chat.messages.length - 1].role === 'model') {
+        chat.messages.pop();
+      }
+      const lastUser = chat.messages.pop();
+      if (lastUser) sendMessage(lastUser.text);
+    }
+
+    function copyText(idx) {
+      const chat = getCurrentChat();
+      const text = chat?.messages[idx]?.text;
+      if (!text) return;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Copied to clipboard.', 'success');
+    }
+
+    // Image Generation Studio
+    function selectImgStyle(style) {
+      state.selectedImgStyle = style;
+      document.querySelectorAll('.img-style-btn').forEach(btn => {
+        const active = btn.dataset.style === style;
+        btn.className = `img-style-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${active ? 'bg-[#8b5cf6] text-white border-[#8b5cf6]' : 'border-slate-200 dark:border-[#2a2a3b] hover:border-[#8b5cf6]'}`;
+      });
+    }
+
+    async function generateImage(overridePrompt = null) {
+      const promptInput = document.getElementById('img-prompt');
+      const rawPrompt = overridePrompt || promptInput.value.trim();
+      if (!rawPrompt) {
+        showToast('Please describe the image you want to generate.', 'error');
+        return;
+      }
+      const status = document.getElementById('img-status');
+      const btn = document.getElementById('btn-gen-img');
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+      status.className = 'mt-4 p-3 rounded-xl text-sm bg-purple-500/10 text-purple-400 border border-purple-500/20';
+      status.textContent = `Creating "${rawPrompt}" in ${state.selectedImgStyle} style...`;
+
+      try {
+        const payload = {
+          contents: [{ role: 'user', parts: [{ text: `${rawPrompt}. Style: ${state.selectedImgStyle}. High quality, clean composition.` }] }],
+          generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '1:1' } }
+        };
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+        const result = await fetchWithBackoff(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+        if (!part) throw new Error('No image data returned.');
+        const dataUrl = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+        state.gallery.unshift({ id: Date.now(), prompt: rawPrompt, style: state.selectedImgStyle, url: dataUrl });
+        localStorage.setItem('monix_gallery', JSON.stringify(state.gallery.slice(0, 12)));
+        renderGallery();
+        status.className = 'mt-4 p-3 rounded-xl text-sm bg-emerald-500/10 text-emerald-500 border border-emerald-500/20';
+        status.textContent = 'Image generated successfully!';
+        showToast('Image created!', 'success');
+      } catch (err) {
+        status.className = 'mt-4 p-3 rounded-xl text-sm bg-red-500/10 text-red-500 border border-red-500/20';
+        status.textContent = 'Image generation failed. Please try again or simplify your prompt.';
+        showToast('Image generation failed.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate Image';
+      }
+    }
+
+    function renderGallery() {
+      const gal = document.getElementById('img-gallery');
+      if (state.gallery.length === 0) return;
+      gal.innerHTML = state.gallery.map(item => `
+        <div class="rounded-2xl overflow-hidden bg-white dark:bg-[#121218] border border-slate-200 dark:border-[#232332] shadow-sm flex flex-col">
+          <img src="${item.url}" alt="${escapeHtml(item.prompt)}" class="w-full aspect-square object-cover" />
+          <div class="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
+            <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">${escapeHtml(item.prompt)}</p>
+            <div class="flex items-center gap-2">
+              <button onclick="generateImage(${JSON.stringify(item.prompt).replace(/"/g, '&quot;')})" class="flex-1 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-[#2a2a3b] hover:border-[#8b5cf6]">Variation</button>
+              <a href="${item.url}" download="monix-${item.id}.png" class="flex-1 py-1.5 rounded-lg text-[11px] font-semibold text-center bg-[#8b5cf6] text-white hover:opacity-90">Download</a>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Documents & Real PDF Creation
+    function applyDocTemplate(type) {
+      const title = document.getElementById('pdf-title');
+      const body = document.getElementById('pdf-body');
+      const templates = {
+        report: ['Quarterly Project Report', 'Executive Summary:\nProvide a concise overview of milestones achieved.\n\nKey Findings:\n1. First key finding.\n2. Second key finding.\n\nNext Steps:\nOutline recommended actions and owners.'],
+        notes: ['Study Notes — Topic Overview', 'Core Concepts:\n- Concept A: Brief definition.\n- Concept B: Key takeaway.\n\nQuestions to Review:\n1. How does Concept A relate to Concept B?'],
+        meeting: ['Meeting Summary', 'Date: ' + new Date().toLocaleDateString() + '\nAttendees: Team Members\n\nDiscussion Highlights:\n- Point 1\n- Point 2\n\nAction Items:\n- [ ] Owner: Task description'],
+        memo: ['Professional Memo', 'TO: Team\nFROM: ' + (state.profile?.name || 'MONIX User') + '\nSUBJECT: Update\n\nPlease review the following updates and share feedback by end of week.']
+      };
+      [title.value, body.value] = templates[type] || ['', ''];
+      document.getElementById('pdf-download-link').classList.add('hidden');
+    }
+
+    function createRealPdf() {
+      const title = document.getElementById('pdf-title').value.trim();
+      const body = document.getElementById('pdf-body').value.trim();
+      const status = document.getElementById('pdf-status');
+      const dl = document.getElementById('pdf-download-link');
+      dl.classList.add('hidden');
+      if (!title || !body) {
+        showToast('Please enter both a title and body content.', 'error');
+        return;
+      }
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFontSize(18);
+        doc.text(title, 15, 22);
+        doc.setFontSize(11);
+        const lines = doc.splitTextToSize(body, 180);
+        doc.text(lines, 15, 34);
+        const blobUrl = doc.output('bloburl');
+        dl.href = blobUrl;
+        dl.download = title.replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.pdf';
+        dl.classList.remove('hidden');
+        status.className = 'text-xs text-emerald-500';
+        status.textContent = 'Real PDF generated and ready to download.';
+        showToast('PDF ready for download!', 'success');
+      } catch (err) {
+        status.className = 'text-xs text-red-500';
+        status.textContent = 'Could not generate PDF. Please check your content.';
+        showToast('PDF generation failed.', 'error');
+      }
+    }
+
+    function handleDocInspectUpload(event) {
+      const file = event.target.files[0];
+      const info = document.getElementById('doc-inspect-info');
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('Document exceeds 2MB limit.', 'error');
+        event.target.value = '';
+        return;
+      }
+      if (file.name.toLowerCase().endsWith('.pdf')) {
+        state.uploadedDocText = '';
+        state.uploadedDocName = file.name;
+        info.classList.remove('hidden');
+        info.textContent = `Uploaded "${file.name}". Binary PDF text extraction requires a server-side parser; please upload .txt, .md, or .csv for direct in-browser reading.`;
+        showToast('PDF noted. Use .txt/.md/.csv for in-browser reading.', 'info');
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.uploadedDocText = String(reader.result).slice(0, 15000);
+        state.uploadedDocName = file.name;
+        info.classList.remove('hidden');
+        info.textContent = `Loaded "${file.name}" (${state.uploadedDocText.length} characters ready for AI analysis).`;
+        showToast(`Loaded ${file.name}`, 'success');
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    async function analyzeUploadedDocument() {
+      if (!state.uploadedDocText) {
+        showToast('Please upload a readable .txt, .md, or .csv file first.', 'error');
+        return;
+      }
+      const q = document.getElementById('doc-question').value.trim() || 'Provide a clear, structured summary of this document.';
+      const out = document.getElementById('doc-ai-output');
+      const btn = document.getElementById('btn-analyze-doc');
+      btn.disabled = true;
+      btn.textContent = 'Analyzing...';
+      out.classList.remove('hidden');
+      out.textContent = 'Reading document and generating response...';
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const result = await fetchWithBackoff(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: `Document (${state.uploadedDocName}):\n${state.uploadedDocText}\n\nRequest: ${q}` }] }]
+          })
+        });
+        out.textContent = result?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received.';
+      } catch (err) {
+        out.textContent = 'Failed to analyze document. Please try again.';
+        showToast('Analysis failed.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analyze with AI';
+      }
+    }
+
+    // Account & Settings (Local Session)
+    function updateProfileUI() {
+      const name = state.profile?.name || 'Guest User';
+      document.getElementById('sidebar-username').textContent = name;
+      document.getElementById('sidebar-avatar').textContent = name.charAt(0).toUpperCase();
+      document.getElementById('auth-badge').textContent = state.profile ? 'Local Session' : 'Guest';
+      if (state.profile) {
+        document.getElementById('auth-name').value = state.profile.name || '';
+        document.getElementById('auth-email').value = state.profile.email || '';
+      }
+    }
+    function saveLocalProfile() {
+      const name = document.getElementById('auth-name').value.trim();
+      const email = document.getElementById('auth-email').value.trim();
+      if (!name) {
+        showToast('Please enter a display name.', 'error');
+        return;
+      }
+      state.profile = { name, email };
+      localStorage.setItem('monix_profile', JSON.stringify(state.profile));
+      updateProfileUI();
+      showToast('Local profile saved.', 'success');
+    }
+    function logoutLocalProfile() {
+      state.profile = null;
+      localStorage.removeItem('monix_profile');
+      document.getElementById('auth-name').value = '';
+      document.getElementById('auth-email').value = '';
+      updateProfileUI();
+      showToast('Signed out of local session.', 'info');
+    }
+    function wipeAllLocalData() {
+      localStorage.removeItem('monix_conversations');
+      localStorage.removeItem('monix_gallery');
+      state.conversations = [];
+      state.gallery = [];
+      createNewChat(false);
+      renderChatList();
+      renderMessages();
+      renderGallery();
+      showToast('All local data cleared.', 'info');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
